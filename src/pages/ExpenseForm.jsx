@@ -11,10 +11,11 @@ import { compressImage } from '@/lib/image';
 import Shell, { Field, inputCls, Spinner, CurrencySelect, Button } from '@/components/Shell';
 import { CURRENCIES, EXPENSE_CATEGORIES, fmt, getRate, myParticipant } from '@/lib/trips';
 
-// AI receipt reading is switched off for now: photos are only saved as the
-// receipt for the expense, and the amount is typed in by hand. Set to true
-// (after deploying the scan-receipt Edge Function) to turn it back on.
-const AI_SCAN_ENABLED = false;
+// AI receipt reading: after a photo is taken, the scan-receipt Edge Function
+// fills in title, amount, currency, date and category for the user to check.
+// If the function isn't deployed or fails, the photo is still saved and the
+// user types the amount by hand.
+const AI_SCAN_ENABLED = true;
 
 const today = () => new Date().toISOString().slice(0, 10);
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -37,6 +38,7 @@ export default function ExpenseForm() {
   const [scanning, setScanning] = useState(false);
   const [saving, setSaving] = useState(false);
   const [previewUrl, setPreviewUrl] = useState(null);
+  const [aiFilled, setAiFilled] = useState(false);
 
   const base = trip?.base_currency || 'MYR';
   const people = useMemo(() => trip?.participants || [], [trip]);
@@ -156,6 +158,7 @@ export default function ExpenseForm() {
         currency: cur || p.currency,
       }));
       if (cur && cur !== form.currency) loadRate(cur);
+      setAiFilled(true);
       toast.success(zh ? '已识别收据，请核对金额' : 'Receipt read — please check the numbers');
     } catch (e) {
       console.error(e);
@@ -266,6 +269,13 @@ export default function ExpenseForm() {
             className="rounded-2xl border border-border bg-card px-4 flex items-center justify-center">
             <ImagePlus className="w-5 h-5 text-muted-foreground" />
           </button>
+        </div>
+      )}
+
+      {aiFilled && (
+        <div className="rounded-2xl bg-primary/10 border border-primary/30 px-4 py-3 text-xs text-primary font-semibold flex items-start gap-2">
+          <Sparkles className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>{zh ? '已根据收据自动填入项目、金额、货币和日期，请核对；有错直接改，确认后再保存。' : 'Filled in from the receipt — check the title, amount, currency and date, fix anything wrong, then save.'}</span>
         </div>
       )}
 

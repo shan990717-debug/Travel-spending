@@ -48,7 +48,8 @@ Deno.serve(async (req) => {
   if (image_base64.length > 7_000_000) return json({ error: "image too large" }, 413);
 
   // Only members of the trip may spend AI credits on it.
-  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+  const apiKey = Deno.env.get("SUPABASE_ANON_KEY") ?? req.headers.get("apikey") ?? "";
+  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, apiKey, {
     global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
   });
   const { data: member, error: memberErr } = await supabase.rpc("is_trip_member", { t: trip_id });
