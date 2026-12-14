@@ -31,21 +31,16 @@
 - 邮箱登录链接默认就能用（免费版每小时有寄信数量限制）。
 - **Google 登录（建议开）**：Authentication → Providers → Google，按页面说明填 Google Cloud 的 OAuth Client ID / Secret。
 
-### 3. 收据识别（Claude）— 目前已关闭，可跳过
+### 3. 收据自动识别（Gemini 免费 / Claude 付费，二选一）
 
-现在拍照只会把收据照片存进这笔账，金额手动输入。以后想开启自动识别：先完成下面的设置，再把 `src/pages/ExpenseForm.jsx` 里的 `AI_SCAN_ENABLED` 改成 `true`。
+拍收据后自动填入项目、金额、货币、日期。没设定的话，照片照样保存，金额手动输入。
 
-
-需要 [Anthropic API key](https://console.anthropic.com/)，以及 [Supabase CLI](https://supabase.com/docs/guides/cli)：
-
-```bash
-npx supabase login
-npx supabase link --project-ref <你的 project ref>
-npx supabase secrets set ANTHROPIC_API_KEY=sk-ant-...
-npx supabase functions deploy scan-receipt
-```
-
-只有已登录、而且是该旅行成员的人能调用识别。
+1. 拿 key（二选一）：
+   - **免费**：到 <https://aistudio.google.com/apikey> 用 Google 账号建一个 Gemini API key
+   - 付费：<https://console.anthropic.com> 的 Anthropic API key
+2. Supabase → Edge Functions → Secrets，新增 `GEMINI_API_KEY`（或 `ANTHROPIC_API_KEY`）。两个都有的话用 Gemini。
+3. Edge Functions → Deploy a new function → Via Editor，名字 `scan-receipt`，贴上 [`supabase/functions/scan-receipt/index.ts`](supabase/functions/scan-receipt/index.ts) 的内容，Deploy。
+4. 在函数的设定里关掉 **Verify JWT**（函数自己会检查是不是旅行成员）。
 
 ### 4. 部署前端到 Vercel
 
