@@ -30,7 +30,7 @@ export default function TripShell({ title, subtitle, back = -1, action, children
 
 export function Field({ label, children, hint }) {
   return (
-    <div>
+    <div className="min-w-0">
       <label className="text-xs font-semibold text-muted-foreground mb-1.5 block">{label}</label>
       {children}
       {hint && <p className="text-[11px] text-muted-foreground mt-1">{hint}</p>}
