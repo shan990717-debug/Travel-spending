@@ -162,7 +162,8 @@ export default function ExpenseForm() {
       toast.success(zh ? '已识别收据，请核对金额' : 'Receipt read — please check the numbers');
     } catch (e) {
       console.error(e);
-      toast.error(zh ? '没能自动识别，照片已保存，请手动输入金额' : "Couldn't read it automatically — photo saved, please enter the amount");
+      toast.error(zh ? '没能自动识别，照片已保存，请手动输入金额' : "Couldn't read it automatically — photo saved, please enter the amount",
+        { description: e?.message ? `原因：${e.message}` : undefined, duration: 10000 });
     } finally {
       setScanning(false);
     }

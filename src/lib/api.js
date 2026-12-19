@@ -119,6 +119,33 @@ export async function scanReceipt(tripId, base64, fallbackCurrency) {
   const { data, error } = await supabase.functions.invoke('scan-receipt', {
     body: { trip_id: tripId, image_base64: base64, media_type: 'image/jpeg', fallback_currency: fallbackCurrency },
   });
-  if (error) throw error;
+  if (error) throw await scanError(error);
   return data;
+}
+
+// Turn a failed scan into a short reason the user (and we) can act on.
+async function scanError(error) {
+  let status = 0;
+  let msg = '';
+  try {
+    status = error.context?.status || 0;
+    const body = await error.context?.json?.();
+    msg = body?.error || body?.message || body?.msg || '';
+  } catch { /* body wasn't JSON */ }
+  const m = msg.toLowerCase();
+  let reason;
+  if (!status) reason = '连不上识别程序（scan-receipt 可能还没部署）';
+  else if (status === 404) reason = '找不到识别程序：Supabase 里还没部署 scan-receipt';
+  else if (status === 401) reason = '识别程序拒绝登录：请在 scan-receipt 设定里关掉 Verify JWT';
+  else if (m.includes('no ai key')) reason = '还没设定 GEMINI_API_KEY（Edge Functions → Secrets）';
+  else if (status === 403) reason = '你不是这个旅行的成员';
+  else if (status === 429) reason = 'AI 太忙或免费额度用完，请稍后再试';
+  else if (m.includes('not a receipt')) reason = 'AI 认为这张不是收据';
+  else if (status === 422) reason = '照片看不清楚，请拍清楚一点再试';
+  else if (m.includes('ai error 400') || m.includes('ai error 403')) reason = `Gemini key 可能不对（${msg}）`;
+  else reason = `${msg || '未知错误'}（${status}）`;
+  const e = new Error(reason);
+  e.status = status;
+  return e;
+
 }
